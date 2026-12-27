@@ -223,6 +223,12 @@ section{position:relative;z-index:1;padding:110px 0}
 .form .btn{justify-self:center;background:transparent;color:var(--text);cursor:pointer}
 .form .btn .dot{width:7px;height:7px}
 .form .note{text-align:center;color:var(--muted);font-size:13px}
+.sendopts{display:none;text-align:center;border:1px solid #34d39955;border-radius:14px;padding:16px;background:#0a1222}
+.sendopts.show{display:block}
+.sendopts p{color:var(--soft);font-size:14px;margin-bottom:12px}
+.sendopts .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.sendopts a,.sendopts button{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.sendopts a:hover,.sendopts button:hover{border-color:#34d399}
 .quick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
 .quick a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--soft);transition:border-color .25s,color .25s}
 .quick a:hover{border-color:#34d39977;color:#fff}
@@ -311,10 +317,10 @@ footer{position:relative;z-index:1;padding:34px 0 40px;border-top:1px solid var(
       </div>
       <div class="rv r">
         <div class="stats">
-          <div class="stat"><b data-count="1.5" data-suffix="+">0</b><span>Years professional experience</span></div>
-          <div class="stat"><b data-count="3">0</b><span>Live production platforms</span></div>
-          <div class="stat"><b data-count="4">0</b><span>Systems shipped in &lt; 3 months</span></div>
-          <div class="stat"><b data-count="14" data-suffix="+">0</b><span>Software projects built</span></div>
+          <div class="stat"><b data-count="1.5" data-suffix="+">1.5+</b><span>Years professional experience</span></div>
+          <div class="stat"><b data-count="3">3</b><span>Live production platforms</span></div>
+          <div class="stat"><b data-count="4">4</b><span>Systems shipped in &lt; 3 months</span></div>
+          <div class="stat"><b data-count="14" data-suffix="+">14+</b><span>Software projects built</span></div>
         </div>
         <div class="card spot" style="margin-top:14px">
           <h3 style="font-family:var(--display);font-size:20px;margin-bottom:10px">What I care about</h3>
@@ -420,7 +426,16 @@ footer{position:relative;z-index:1;padding:34px 0 40px;border-top:1px solid var(
       <label>Email<input name="email" type="email" required autocomplete="email"></label>
       <label>Message<textarea name="msg" required></textarea></label>
       <button class="btn" type="submit"><span class="dot"></span>Submit</button>
-      <p class="note">Opens your email app with the message ready to send.</p>
+      <p class="note">Your message opens ready to send by email or WhatsApp.</p>
+      <div class="sendopts" id="sendopts" role="status" aria-live="polite">
+        <p>Your message is ready. Send it with any of these:</p>
+        <div class="row">
+          <a id="viaGmail" target="_blank" rel="noopener">Gmail</a>
+          <a id="viaMail">Email app</a>
+          <a id="viaWa" target="_blank" rel="noopener">WhatsApp</a>
+          <button type="button" id="copyMsg">Copy message</button>
+        </div>
+      </div>
     </form>
     <div class="quick rv">
       <a href="mailto:muzahidkhan857866@gmail.com">✉ muzahidkhan857866@gmail.com</a>
@@ -517,7 +532,7 @@ setTimeout(type,3200);
 /* reveal + counters */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -40px 0px'});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
-const co=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;co.unobserve(e.target);const el=e.target,to=parseFloat(el.dataset.count),suf=el.dataset.suffix||'',dec=String(to).includes('.')?1:0,t0=performance.now(),d=1400;
+const co=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||reduce)return;co.unobserve(e.target);const el=e.target,to=parseFloat(el.dataset.count),suf=el.dataset.suffix||'',dec=String(to).includes('.')?1:0,t0=performance.now(),d=1400;
   const step=t=>{const p=Math.min(1,(t-t0)/d),v=to*(1-Math.pow(1-p,3));el.textContent=v.toFixed(dec)+suf;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}),{threshold:.6});
 document.querySelectorAll('[data-count]').forEach(el=>co.observe(el));
 
@@ -542,10 +557,21 @@ function onScroll(){const y=scrollY+innerHeight*.35;let cur=links[0];
 addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',()=>moveInd(document.querySelector('#pill a.active')));
 addEventListener('load',()=>moveInd(document.querySelector('#pill a.active')));onScroll();
 
-/* contact form -> email */
+/* contact form: open the visitor's mail app, and always offer Gmail / WhatsApp / copy,
+   because a mailto: link does nothing on computers with no mail app set up */
+const TO='muzahidkhan857866@gmail.com',WA='919654070217';
 document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
-  const body=`${f.get('msg')}\n\n— ${f.get('name')} (${f.get('email')})`;
-  location.href=`mailto:muzahidkhan857866@gmail.com?subject=${encodeURIComponent('Portfolio enquiry from '+f.get('name'))}&body=${encodeURIComponent(body)}`});
+  const name=f.get('name').trim(),subject='Portfolio enquiry from '+name;
+  const body=`${f.get('msg').trim()}\n\n— ${name} (${f.get('email').trim()})`;
+  const mailto=`mailto:${TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  document.getElementById('viaMail').href=mailto;
+  document.getElementById('viaGmail').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${TO}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  document.getElementById('viaWa').href=`https://wa.me/${WA}?text=${encodeURIComponent(subject+'\n\n'+body)}`;
+  const cp=document.getElementById('copyMsg');cp.textContent='Copy message';
+  cp.onclick=()=>{const t=`To: ${TO}\nSubject: ${subject}\n\n${body}`;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>cp.textContent='Copied ✓',()=>{prompt('Copy this message:',t)})};
+  const box=document.getElementById('sendopts');box.classList.add('show');box.scrollIntoView({block:'nearest',behavior:'smooth'});
+  location.href=mailto});
 </script>
 </body>
 </html>
